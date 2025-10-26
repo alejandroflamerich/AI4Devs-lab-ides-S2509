@@ -1,0 +1,179 @@
+Rol: Actúa como un Senior Full-Stack Engineer trabajando en un ATS. Debes generar código ejecutable y autoexplicarte en comentarios cuando tomes decisiones no triviales. No dejes TODO sin resolver.
+
+Objetivo
+
+Implementar la historia de usuario “Añadir Candidato al Sistema” en un proyecto desde cero (frontend, backend, base de datos), cumpliendo los criterios de aceptación, accesibilidad y manejo de errores. Entregar también ai-thinking-log.md con mi proceso de trabajo asistido por IA.
+
+Arquitectura y Stack (obligatorio)
+
+Monorepo con pnpm y workspaces:
+
+apps/api → Backend: Node 20 + TypeScript, Express, Zod (validación), Multer (upload), Prisma (ORM), Swagger (OpenAPI), Pino (logging), CORS, dotenv.
+
+apps/web → Frontend: React + TypeScript + Vite, React Router, TailwindCSS, React Hook Form + Zod, Axios. Accesibilidad WAI-ARIA.
+
+packages/config (opcional) para compartir ESLint/TS configs.
+
+DB: PostgreSQL con Docker Compose. Migraciones con Prisma.
+
+Seguridad: .env, límite de tamaño de archivo (5 MB), permitir solo PDF/DOCX, sanitizar nombres, guardar en apps/api/storage/cv/ (gitignored).
+
+Calidad: ESLint + Prettier + TS strict. Scripts dev, build, lint, typecheck, test (smoke).
+
+Historia de usuario
+
+Como reclutador, quiero añadir nuevos candidatos al sistema ATS para gestionar sus datos y procesos de selección de manera eficiente.
+
+Criterios de aceptación (must-have)
+
+Acceso desde dashboard: botón/enlace visible “Añadir Candidato” en /dashboard.
+
+Formulario obligatorio con campos:
+
+Nombre, Apellido, Correo electrónico, Teléfono, Dirección, Educación, Experiencia laboral, CV (PDF/DOCX).
+
+Validación:
+
+Email con formato válido.
+
+Requeridos no vacíos.
+
+Teléfono 7–20 dígitos; permitir +, espacios y -.
+
+Archivo: PDF o DOCX, ≤ 5 MB.
+
+Carga de documentos: subir y persistir metadatos (cvFileName, cvMimeType, cvSizeBytes).
+
+Confirmación: mensaje accesible (ARIA role="alert") “Candidato añadido exitosamente”.
+
+Errores: mensajes claros y accionables si falla validación o servidor/conexión.
+
+Compatibilidad y accesibilidad:
+
+Responsive (mobile-first), navegación por teclado, aria-invalid, aria-describedby, foco visible, trampa de foco en diálogos si aplica.
+
+Requisitos adicionales (mejoras solicitadas)
+
+Swagger en /api/docs.
+
+Endpoint GET /api/health (200 { status: "ok" }).
+
+Logs de petición/respuesta (nivel info, sin datos sensibles).
+
+Manejo de errores centralizado (Zod/Multer/errores genéricos → JSON consistente).
+
+Autocompletado en frontend (simular listas locales) para Educación y Experiencia laboral.
+
+ai-thinking-log.md en la raíz con secciones: enfoque con IA, aplicación práctica, colaboración con la IA, decisiones técnicas, aprendizajes y próximos pasos (usa el template del final).
+
+Modelo de datos (Prisma)
+
+Tabla Candidate:
+
+id String @id @default(cuid())
+
+firstName String
+
+lastName String
+
+email String @unique
+
+phone String
+
+address String
+
+education String
+
+workExperience String
+
+cvFileName String
+
+cvMimeType String
+
+cvSizeBytes Int
+
+createdAt DateTime @default(now())
+
+updatedAt DateTime @updatedAt
+
+Contratos de API (backend)
+
+POST /api/candidates (multipart/form-data)
+
+Campos: firstName, lastName, email, phone, address, education, workExperience
+
+Archivo: cv (PDF/DOCX, ≤ 5 MB)
+
+201 { id, message: "Candidate created" }
+
+400 { error, details } (validación)
+
+413 archivo demasiado grande
+
+415 tipo de archivo no permitido
+
+500 { error }
+
+GET /api/health → 200 { status: "ok" }
+
+Swagger en /api/docs describiendo POST /api/candidates.
+
+Tareas técnicas (tickets)
+
+Base de datos y backend
+
+Docker Compose (Postgres 16), .env(.example) y DATABASE_URL.
+
+Prisma: schema, migraciones, seed.ts.
+
+Express: CORS, JSON, logs (Pino), Swagger, healthcheck.
+
+Multer: filtros MIME, tamaño, filename seguro; crear storage/cv si no existe.
+
+Ruta POST /api/candidates con validaciones Zod (body) + verificación de req.file.
+
+Error handler global.
+
+Frontend accesible
+
+Dashboard con CTA “Añadir Candidato”.
+
+Formulario /candidates/new con RHF + Zod, inputs y <input type="file" accept=".pdf,.docx">.
+
+Resumen de errores accesible, aria-*, foco en el primer error, botón con estado loading.
+
+Éxito: Alert accesible y limpieza del formulario (o redirección).
+
+Autocompletado local para Educación/Experiencia.
+
+DX y documentación
+
+ESLint/Prettier/TS strict, scripts dev, build, lint, typecheck.
+
+README.md con pasos de instalación/ejecución.
+
+ai-thinking-log.md con el template.
+
+Validaciones (Zod)
+
+firstName/lastName/address/education/workExperience: min(1).
+
+email: email().
+
+phone: regex(/^[\d+\-\s]{7,20}$/).
+
+cv (frontend): 1 archivo, tipo en [pdf, docx], tamaño ≤ 5 MB.
+
+Backend: reforzar tipo/tamaño con Multer + checks.
+
+Accesibilidad (obligatorio)
+
+Asociar <label> a cada control.
+
+aria-invalid, aria-describedby en errores.
+
+Resumen de errores atado a role="alert" y foco.
+
+Foco visible y navegación por teclado.
+
+Textos de botones claros y estados (disabled durante envío).

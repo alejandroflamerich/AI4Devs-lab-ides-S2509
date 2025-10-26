@@ -1,0 +1,149 @@
+Rol & Objetivo
+Actúa como un Senior Full-Stack Engineer. Genera un proyecto desde cero que arranque sin errores (frontend y backend) y cumpla el ticket “Añadir Candidato al Sistema” de un ATS. Crea código listo para correr, con instrucciones de setup, y sin dejar TODOs sin resolver.
+
+Stack y lineamientos obligatorios
+
+Monorepo con pnpm y workspaces: apps/web (frontend), apps/api (backend), packages/config (compartidos opcionales).
+
+Frontend: React + TypeScript + Vite + React Router, UI con TailwindCSS, formularios con React Hook Form + Zod, accesibilidad WAI-ARIA, i18n simple (ES por defecto). Subida de archivos con <input type="file">. Notificaciones accesibles.
+
+Backend: Node.js + TypeScript + Express. Validación con Zod, documentación rápida con OpenAPI (swagger-ui). Subida de archivos con Multer. Manejo de errores centralizado (en JSON y mensajes claros). Logging con pino. CORS habilitado.
+
+Base de datos: PostgreSQL (Docker Compose). ORM Prisma. Migraciones automáticas y script de seed mínimo.
+
+Seguridad: .env para secretos. Límite de tamaño de archivo (CV) 5 MB; aceptar solo PDF/DOCX; sanitizar nombre del archivo; almacenar en storage/cv/ con nombre único seguro.
+
+Accesibilidad y compatibilidad: formularios navegables por teclado, aria-invalid, aria-describedby, focus visible, layout responsive (mobile-first), soporte moderno de navegadores.
+
+Calidad: ESLint + Prettier + TypeScript strict. Scripts lint, typecheck, test (aunque las pruebas pueden ser smoke tests mínimos).
+
+Entrega: incluir README.md raíz con pasos de instalación/ejecución y ai-thinking-log.md raíz con el formato indicado abajo.
+
+Historia de usuario (ticket principal)
+
+Como reclutador, quiero añadir nuevos candidatos al sistema ATS para gestionar sus datos y procesos de selección eficientemente.
+
+Criterios de aceptación (obligatorios)
+
+Acceso desde dashboard: botón/CTA visible “Añadir Candidato” en /dashboard.
+
+Formulario con campos obligatorios: Nombre, Apellido, Correo, Teléfono, Dirección, Educación, Experiencia laboral, y CV (PDF o DOCX).
+
+Validación:
+
+Email con formato válido.
+
+Requeridos no vacíos.
+
+Teléfono con 7–20 dígitos (permitir +, espacios y guiones).
+
+CV: extensión pdf/docx y <= 5 MB.
+
+Envío: si es correcto → mensaje de éxito accesible (alert role) y redirección opcional a lista de candidatos.
+
+Errores: mensajes claros y accionables, tanto de validación como de fallo de red/servidor.
+
+Compatibilidad & accesibilidad: diseño responsive, roles/labels correctos, foco gestionado, atajos de teclado estándar.
+
+Modelado de datos (Prisma)
+
+Candidate: id (cuid), firstName, lastName, email (unique), phone, address, education, workExperience, cvFileName, cvMimeType, cvSizeBytes, createdAt, updatedAt.
+
+Index por email.
+
+Contratos de API
+
+POST /api/candidates (multipart/form-data):
+
+Campos de texto: firstName, lastName, email, phone, address, education, workExperience.
+
+Archivo: cv (PDF o DOCX).
+
+Respuestas:
+
+201 { id, message: "Candidate created" }
+
+400 { error, details } (validación)
+
+413 (archivo demasiado grande)
+
+415 (tipo no permitido)
+
+500 { error }
+
+GET /api/health → 200 { status: "ok" }
+
+Swagger en /api/docs
+
+Archivos clave (que debes generar)
+
+docker-compose.yml con servicios db (Postgres) y pgadmin opcional.
+
+.env.example con DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ats?schema=public y variables de límite de tamaño y uploads path.
+
+Prisma schema + migraciones.
+
+Middlewares: CORS, JSON body, error handler, Multer configurado.
+
+Frontend: vistas Dashboard con botón, ruta /candidates/new con formulario accesible, validación con Zod + RHF, llamado a API multipart.
+
+Mensajería de éxito/error accesible.
+
+README.md con comandos:
+
+pnpm i
+
+docker compose up -d
+
+pnpm -C apps/api prisma:migrate
+
+pnpm -C apps/api dev y pnpm -C apps/web dev
+
+ai-thinking-log.md con el siguiente formato:
+# AI Thinking Log
+## Contexto del ejercicio
+- Objetivo, alcance, restricciones.
+
+## Decisiones de diseño
+- Arquitectura, stack, trade-offs.
+
+## Estrategia con IA
+- Prompts usados, iteraciones, qué corregí, cómo validé.
+
+## Riesgos y sesgos
+- Suposiciones, cómo las mitigué.
+
+## Aprendizajes y evolución
+- Qué mejoraría en la siguiente iteración.
+
+## Evidencias breves
+- Capturas/fragmentos (si aplica), pasos de prueba realizados.
+
+## Checklist de criterios de aceptación
+- [ ] Acceso desde dashboard
+- [ ] Formulario con campos obligatorios
+- [ ] Validaciones
+- [ ] Carga de CV
+- [ ] Confirmación de registro
+- [ ] Manejo de errores claro
+- [ ] Accesibilidad y responsive
+
+Tareas (define 3 tickets y ejecútalos)
+
+DB & Backend: Prisma + migraciones, endpoints, subida de archivos, validaciones y swagger.
+
+Frontend: Dashboard + formulario accesible, validaciones, envío multipart y notificaciones.
+
+Infra & DX: Docker Compose (Postgres), scripts, ESLint/Prettier/TS, README y ai-thinking-log.md.
+
+Requisitos extra de calidad
+
+No uses dependencias obsoletas.
+
+Incluye manejo de estados de carga/deshabilitar botón “Guardar”.
+
+Usa try/catch y presenta errores del backend tal cual (sin filtrar detalles técnicos sensibles).
+
+Deja un pequeño healthcheck en backend para pruebas.
+
+Entrega todo el código, scripts y documentos en sus rutas correspondientes.
